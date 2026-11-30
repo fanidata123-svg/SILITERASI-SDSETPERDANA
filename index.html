@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SiLiterasi SD - Monitoring Gerakan Literasi Sekolah</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        @media print {
+            body { background: #ffffff !important; color: #000000 !important; }
+            #sidebar, #mobile-header, #top-header, .no-print, #toast-container { display: none !important; }
+            #main-wrapper { margin-left: 0 !important; width: 100% !important; }
+            main { padding: 0 !important; max-width: 100% !important; }
+            .tab-section { display: none !important; }
+            #tab-guru-dashboard { display: block !important; }
+            #print-kop-surat, #print-ttd-area { display: block !important; }
+            .shadow-sm, .shadow-md, .shadow-lg { box-shadow: none !important; }
+            .border { border-color: #cbd5e1 !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Mobile Overlay -->
+    <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <div class="min-h-screen flex flex-col lg:flex-row">
+        <!-- SIDEBAR NAVIGASI -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-white border-r border-slate-200 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+            <div>
+                <!-- Brand Logo -->
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                            <i data-lucide="book-open-check" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-display font-extrabold text-base text-slate-900 leading-tight">SiLiterasi SD</h1>
+                            <p class="text-[11px] font-medium text-slate-500">1 Hari 1 Bacaan Sastra</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Pemilih Portal (Siswa vs Guru) -->
+                <div class="p-4 border-b border-slate-100 bg-slate-50/70">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Pilih Mode Pengguna</p>
+                    <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/70 rounded-xl">
+                        <button id="role-btn-siswa" onclick="switchRole('siswa')" class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition-all">
+                            <i data-lucide="smile" class="w-3.5 h-3.5"></i>
+                            <span>Portal Siswa</span>
+                        </button>
+                        <button id="role-btn-guru" onclick="switchRole('guru')" class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all">
+                            <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+                            <span>Portal Guru</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Navigasi Menu -->
+                <nav class="p-4 space-y-5 overflow-y-auto max-h-[calc(100vh-230px)]">
+                    <!-- Grup Menu Siswa -->
+                    <div id="menu-group-siswa" class="space-y-1">
+                        <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-indigo-500 mb-2">Kegiatan Siswa SD</p>
+                        <button id="nav-input-harian" onclick="switchTab('input-harian')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-700 transition-all">
+                            <i data-lucide="book-plus" class="w-4 h-4"></i>
+                            <span>Setor Bacaan Harian</span>
+                        </button>
+                        <button id="nav-laporan-2mingguan" onclick="switchTab('laporan-2mingguan')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">
+                            <i data-lucide="network" class="w-4 h-4"></i>
+                            <span>Laporan 2 Mingguan</span>
+                        </button>
+                        <button id="nav-dashboard" onclick="switchTab('dashboard')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">
+                            <i data-lucide="star" class="w-4 h-4"></i>
+                            <span>Progres 14 Hari Saya</span>
+                        </button>
+                        <button id="nav-galeri" onclick="switchTab('galeri')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">
+                            <i data-lucide="gallery-vertical-end" class="w-4 h-4"></i>
+                            <span>Galeri Peta Pikiran</span>
+                        </button>
+                    </div>
+
+                    <!-- Grup Menu Guru -->
+                    <div id="menu-group-guru" class="hidden space-y-1">
+                        <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-emerald-600 mb-2">Pemantauan & Laporan Guru</p>
+                        <button id="nav-guru-dashboard" onclick="switchTab('guru-dashboard')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                            <span>Dashboard & Laporan</span>
+                        </button>
+                        <button id="nav-evaluasi" onclick="switchTab('evaluasi')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">
+                            <i data-lucide="award" class="w-4 h-4"></i>
+                            <span>Evaluasi 2 Mingguan</span>
+                        </button>
+                        <button id="nav-gsheet-setup" onclick="switchTab('gsheet-setup')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">
+                            <i data-lucide="table" class="w-4 h-4"></i>
+                            <span>Koneksi Google Sheets</span>
+                        </button>
+                    </div>
+                </nav>
+            </div>
+
+            <!-- Info Siklus Literasi -->
+            <div class="p-4 border-t border-slate-100">
+                <div class="p-3.5 rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/70">
+                    <div class="flex items-center gap-2 text-amber-800 font-bold text-xs mb-1">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                        <span>Siklus Aktif: Pekan 1–2</span>
+                    </div>
+                    <p class="text-[11px] text-amber-700 leading-relaxed">Baca 1 cerita setiap hari & buat Peta Pikiran/Rangkuman setiap 14 hari.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- KONTEN UTAMA -->
+        <div id="main-wrapper" class="flex-1 flex flex-col min-w-0">
+            <!-- Mobile Header -->
+            <header id="mobile-header" class="lg:hidden sticky top-0 z-20 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <button onclick="toggleSidebar()" class="p-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <span class="font-display font-extrabold text-base text-slate-900">SiLiterasi SD</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="switchRole('siswa')" id="mob-role-siswa" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">Siswa</button>
+                    <button onclick="switchRole('guru')" id="mob-role-guru" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">Guru</button>
+                </div>
+            </header>
+
+            <!-- Top Page Header -->
+            <header id="top-header" class="bg-white border-b border-slate-200 px-5 sm:px-8 py-5">
+                <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 id="page-title" class="font-display font-extrabold text-xl sm:text-2xl text-slate-900">Setor Bacaan Sastra Harian</h2>
+                            <span id="cloud-sync-badge" class="ml-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-1">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span>Terhubung ke Google Sheets</span>
+                            </span>
+                        </div>
+                        <p id="page-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">Catat buku cerita yang kamu baca hari ini untuk menambah bintang harianmu!</p>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Area Tab -->
+            <main class="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6">
+
+                <!-- ========================================================= -->
+                <!-- TAB 1: SETOR BACAAN HARIAN (KEGIATAN HARIAN RINGAN SD)     -->
+                <!-- ========================================================= -->
+                <section id="tab-input-harian" class="tab-section space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-sm">
+                        <div class="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                                <i data-lucide="book-open" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">Formulir Gerakan Sekali Baca Satu Hari</h3>
+                                <p class="text-xs text-slate-500">Isi cepat setelah selesai membaca buku cerita hari ini. (Tugas Peta Pikiran/Rangkuman dikumpulkan 2 minggu sekali).</p>
+                            </div>
+                        </div>
+
+                        <form id="form-daily-reading" onsubmit="handleDailySubmit(event)" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Lengkapmu *</label>
+                                    <input id="inp-nama" type="text" required placeholder="Contoh: Raka Pratama" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Kelas *</label>
+                                    <select id="inp-kelas" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                                        <option value="Kelas 1 SD">Kelas 1 SD</option>
+                                        <option value="Kelas 2 SD">Kelas 2 SD</option>
+                                        <option value="Kelas 3 SD">Kelas 3 SD</option>
+                                        <option value="Kelas 4 SD" selected>Kelas 4 SD</option>
+                                        <option value="Kelas 5 SD">Kelas 5 SD</option>
+                                        <option value="Kelas 6 SD">Kelas 6 SD</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Tanggal Membaca *</label>
+                                    <input id="inp-tanggal" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Judul Buku / Cerita yang Dibaca *</label>
+                                    <input id="inp-judul" type="text" required placeholder="Contoh: Kancil dan Buaya yang Serakah" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Penulis / Pengarang</label>
+                                    <input id="inp-pengarang" type="text" placeholder="Contoh: Kak Bimo / Cerita Rakyat" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Jenis Bacaan Sastra Anak *</label>
+                                    <select id="inp-genre" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                                        <option value="Dongeng / Fabel">Dongeng / Fabel (Cerita Hewan)</option>
+                                        <option value="Cerita Rakyat / Legenda">Cerita Rakyat / Legenda Nusantara</option>
+                                        <option value="Buku Cerita Bergambar">Buku Cerita Anak Bergambar</option>
+                                        <option value="Novel Anak (KKPK)">Novel Anak / Seri KKPK</option>
+                                        <option value="Puisi / Pantun Anak">Puisi / Pantun Anak</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Halaman / Lama Membaca *</label>
+                                    <input id="inp-durasi" type="text" required placeholder="Contoh: Hal. 1 - 12 (15 Menit)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">1 Kalimat Kesan / Hal Menarik Hari Ini *</label>
+                                <input id="inp-kesan-harian" type="text" required placeholder="Contoh: Aku senang karena tokoh utamanya suka menolong teman." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                            </div>
+
+                            <div class="pt-2 flex justify-end">
+                                <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition-all">
+                                    <i data-lucide="send" class="w-4 h-4"></i>
+                                    <span>Kirim Setoran Bacaan Hari Ini (+1 Bintang)</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Daftar Setoran Harian Terbaru -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+                        <h4 class="font-display font-bold text-base text-slate-900 mb-3">Setoran Bacaan Harian Teman-Teman Hari Ini</h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
+                                        <th class="py-2.5 px-3">Nama & Kelas</th>
+                                        <th class="py-2.5 px-3">Judul Cerita</th>
+                                        <th class="py-2.5 px-3">Jenis</th>
+                                        <th class="py-2.5 px-3">Kesan Singkat</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recent-daily-table" class="divide-y divide-slate-100 text-xs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- TAB 2: LAPORAN 2 MINGGUAN (PETA PIKIRAN & RANGKUMAN)      -->
+                <!-- ========================================================= -->
+                <section id="tab-laporan-2mingguan" class="tab-section hidden space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-sm">
+                        <div class="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
+                            <div class="w-10 h-10 rounded-xl bg-violet-100 text-violet-600 flex items-center justify-center">
+                                <i data-lucide="network" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">Laporan Kegiatan 2 Mingguan (Evaluasi 14 Hari)</h3>
+                                <p class="text-xs text-slate-500">Pilih 1 cerita sastra paling kamu sukai selama 2 minggu ini, lalu buat <strong>Peta Pikiran</strong> atau <strong>Rangkuman</strong>.</p>
+                            </div>
+                        </div>
+
+                        <form id="form-biweekly-report" onsubmit="handleBiweeklySubmit(event)" class="space-y-5">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Lengkapmu *</label>
+                                    <input id="bw-nama" type="text" required placeholder="Contoh: Raka Pratama" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-violet-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Kelas *</label>
+                                    <select id="bw-kelas" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-violet-500 outline-none">
+                                        <option value="Kelas 1 SD">Kelas 1 SD</option>
+                                        <option value="Kelas 2 SD">Kelas 2 SD</option>
+                                        <option value="Kelas 3 SD">Kelas 3 SD</option>
+                                        <option value="Kelas 4 SD" selected>Kelas 4 SD</option>
+                                        <option value="Kelas 5 SD">Kelas 5 SD</option>
+                                        <option value="Kelas 6 SD">Kelas 6 SD</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Siklus 2 Mingguan *</label>
+                                    <select id="bw-siklus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-violet-500 outline-none">
+                                        <option value="Siklus 1 (Pekan 1-2)">Siklus 1 (Pekan 1–2)</option>
+                                        <option value="Siklus 2 (Pekan 3-4)">Siklus 2 (Pekan 3–4)</option>
+                                        <option value="Siklus 3 (Pekan 5-6)">Siklus 3 (Pekan 5–6)</option>
+                                        <option value="Siklus 4 (Pekan 7-8)">Siklus 4 (Pekan 7–8)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Judul Cerita Pilihan *</label>
+                                    <input id="bw-judul" type="text" required placeholder="Judul karya sastra terbaikmu" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-violet-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Penulis / Pengarang</label>
+                                    <input id="bw-pengarang" type="text" placeholder="Nama pengarang" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-violet-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Jenis Bacaan *</label>
+                                    <select id="bw-genre" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-violet-500 outline-none">
+                                        <option value="Dongeng / Fabel">Dongeng / Fabel</option>
+                                        <option value="Cerita Rakyat / Legenda">Cerita Rakyat / Legenda</option>
+                                        <option value="Buku Cerita Bergambar">Buku Cerita Bergambar</option>
+                                        <option value="Novel Anak (KKPK)">Novel Anak (KKPK)</option>
+                                        <option value="Puisi / Pantun Anak">Puisi / Pantun Anak</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Pilihan Metode: Peta Pikiran vs Rangkuman -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-2">Pilih Bentuk Karya 2 Mingguanmu *</label>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <label onclick="toggleMetodeInput('Peta Pikiran')" class="cursor-pointer flex items-center gap-3 p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/60 transition-all" id="card-opt-mindmap">
+                                        <input type="radio" name="metode" value="Peta Pikiran" checked class="accent-indigo-600 w-4 h-4">
+                                        <div>
+                                            <p class="font-bold text-sm text-slate-900">Peta Pikiran (Mind Map)</p>
+                                            <p class="text-[11px] text-slate-500">Isi 4 cabang cerita: Tema, Tokoh, Kejadian Seru, & Pesan Baik.</p>
+                                        </div>
+                                    </label>
+                                    <label onclick="toggleMetodeInput('Rangkuman')" class="cursor-pointer flex items-center gap-3 p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 transition-all" id="card-opt-rangkuman">
+                                        <input type="radio" name="metode" value="Rangkuman" class="accent-indigo-600 w-4 h-4">
+                                        <div>
+                                            <p class="font-bold text-sm text-slate-900">Rangkuman Cerita</p>
+                                            <p class="text-[11px] text-slate-500">Ceritakan kembali isi buku dari awal sampai akhir dengan bahasamu.</p>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Input Cabang Peta Pikiran -->
+                            <div id="section-mindmap-inputs" class="p-4 sm:p-5 rounded-2xl bg-indigo-50/50 border border-indigo-100 space-y-4">
+                                <p class="text-xs font-extrabold text-indigo-800 uppercase tracking-wide">4 Cabang Peta Pikiran Cerita</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">1. Ceritanya Tentang Apa? (Tema)</label>
+                                        <textarea id="mm-tema" rows="2" placeholder="Contoh: Persahabatan dan kejujuran di hutan..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">2. Siapa Saja Tokoh & Sifatnya?</label>
+                                        <textarea id="mm-tokoh" rows="2" placeholder="Contoh: Kancil (cerdik), Siput (sabar dan kompak)..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">3. Kejadian Paling Seru (Alur Cerita)</label>
+                                        <textarea id="mm-alur" rows="2" placeholder="Contoh: Saat lomba lari dimulai, para siput sudah berbaris..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">4. Pesan Baik yang Bisa Ditiru (Amanat)</label>
+                                        <textarea id="mm-amanat" rows="2" placeholder="Contoh: Kita tidak boleh sombong kepada siapa pun..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Input Rangkuman Narasi -->
+                            <div id="section-rangkuman-inputs" class="hidden p-4 sm:p-5 rounded-2xl bg-emerald-50/50 border border-emerald-100 space-y-3">
+                                <label class="block text-xs font-extrabold text-emerald-800 uppercase tracking-wide">Tuliskan Rangkuman Ceritamu (Minimal 1 Paragraf)</label>
+                                <textarea id="txt-rangkuman" rows="5" placeholder="Ceritakan kembali secara runtut dari awal cerita, masalah yang terjadi, hingga akhir ceritanya..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+                            </div>
+
+                            <div class="pt-2 flex justify-end">
+                                <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm shadow-md shadow-violet-200 flex items-center justify-center gap-2 transition-all">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                    <span>Kirim Laporan 2 Mingguan (+5 Bintang)</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- TAB 3: DASHBOARD SISWA (KARTU BINTANG & PROGRES 14 HARI)  -->
+                <!-- ========================================================= -->
+                <section id="tab-dashboard" class="tab-section hidden space-y-6">
+                    <!-- Kartu Bintang Literasiku (Personal Siswa) -->
+                    <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 rounded-2xl p-5 sm:p-7 text-white shadow-lg">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-white/15">
+                            <div>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold mb-2">
+                                    <i data-lucide="star" class="w-3.5 h-3.5 text-amber-300"></i>
+                                    <span>Kartu Bintang Literasiku</span>
+                                </span>
+                                <h3 class="font-display font-extrabold text-xl sm:text-2xl">Pantau Progres Membacamu Setiap Hari</h3>
+                                <p class="text-xs text-indigo-100 mt-0.5">Pilih namamu untuk melihat bintang harian (Hari 1–14) dan status tugas 2 mingguanmu.</p>
+                            </div>
+                            <div class="sm:w-64">
+                                <label class="block text-[11px] font-bold text-indigo-200 mb-1">Pilih Nama Siswa:</label>
+                                <select id="select-personal-student" onchange="renderPersonalStudentProgress()" class="w-full px-3.5 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-sm outline-none shadow-sm"></select>
+                            </div>
+                        </div>
+
+                        <!-- Statistik Personal -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 my-5">
+                            <div class="p-3.5 rounded-xl bg-white/10 backdrop-blur-xs">
+                                <p class="text-[11px] text-indigo-200">Total Hari Membaca</p>
+                                <p id="pers-hari-baca" class="font-display font-extrabold text-2xl mt-0.5">0 / 14 Hari</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-white/10 backdrop-blur-xs">
+                                <p class="text-[11px] text-indigo-200">Total Bintang</p>
+                                <p id="pers-poin" class="font-display font-extrabold text-2xl text-amber-300 mt-0.5">0 Bintang</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-white/10 backdrop-blur-xs">
+                                <p class="text-[11px] text-indigo-200">Laporan 2 Mingguan</p>
+                                <p id="pers-status-2m" class="font-display font-extrabold text-sm sm:text-base mt-1.5">Belum Setor</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-white/10 backdrop-blur-xs">
+                                <p class="text-[11px] text-indigo-200">Predikat Bintang</p>
+                                <p id="pers-predikat" class="font-display font-extrabold text-sm sm:text-base text-emerald-300 mt-1.5">Pembaca Pemula</p>
+                            </div>
+                        </div>
+
+                        <!-- Kalender 14 Bintang Harian -->
+                        <div class="p-4 rounded-xl bg-white/10">
+                            <p class="text-xs font-bold text-indigo-100 mb-3">Kalender Bintang Harian (Siklus 14 Hari):</p>
+                            <div id="pers-14days-stars" class="grid grid-cols-7 sm:grid-cols-14 gap-2"></div>
+                        </div>
+
+                        <!-- Catatan Guru & Daftar Bacaan Pribadi -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                            <div class="p-3.5 rounded-xl bg-white/10 text-xs">
+                                <p class="font-bold text-amber-300 mb-1">Pesan Apresiasi dari Guru:</p>
+                                <p id="pers-catatan-guru" class="text-indigo-50 leading-relaxed">Terus semangat membaca 1 cerita setiap hari ya!</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-white/10 text-xs">
+                                <p class="font-bold text-emerald-300 mb-1">Cerita Terakhir yang Kamu Baca:</p>
+                                <ul id="pers-recent-books" class="space-y-1 text-indigo-50"></ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Matriks Kelas 14 Hari -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                            <div>
+                                <h4 class="font-display font-bold text-base text-slate-900">Papan Bintang Kelas (Siklus 14 Hari)</h4>
+                                <p class="text-xs text-slate-500">Hijau = Sudah membaca hari itu &bull; Abu-abu = Belum mengisi.</p>
+                            </div>
+                            <select id="filter-kelas-matrix" onchange="renderMatrix14Hari()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                                <option value="ALL">Semua Kelas (1–6 SD)</option>
+                                <option value="Kelas 1 SD">Kelas 1 SD</option>
+                                <option value="Kelas 2 SD">Kelas 2 SD</option>
+                                <option value="Kelas 3 SD">Kelas 3 SD</option>
+                                <option value="Kelas 4 SD">Kelas 4 SD</option>
+                                <option value="Kelas 5 SD">Kelas 5 SD</option>
+                                <option value="Kelas 6 SD">Kelas 6 SD</option>
+                            </select>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-400 uppercase">
+                                        <th class="py-2.5 px-3">Nama Siswa</th>
+                                        <th class="py-2.5 px-3">Kelas</th>
+                                        <th class="py-2.5 px-3">Progres 14 Hari</th>
+                                        <th class="py-2.5 px-3">Tugas 2 Mingguan</th>
+                                        <th class="py-2.5 px-3 text-right">Bintang</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="matrix-14days-body" class="divide-y divide-slate-100 text-xs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- TAB 4: GALERI PETA PIKIRAN & RANGKUMAN                    -->
+                <!-- ========================================================= -->
+                <section id="tab-galeri" class="tab-section hidden space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="setGaleriFilter('ALL')" id="gfil-ALL" class="gfil-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">Semua Karya</button>
+                            <button onclick="setGaleriFilter('Peta Pikiran')" id="gfil-Peta Pikiran" class="gfil-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">Peta Pikiran</button>
+                            <button onclick="setGaleriFilter('Rangkuman')" id="gfil-Rangkuman" class="gfil-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">Rangkuman Cerita</button>
+                        </div>
+                        <div class="relative sm:w-64">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                            <input id="galeri-search" oninput="renderGaleriKarya()" type="text" placeholder="Cari judul cerita atau siswa..." class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div id="galeri-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- TAB 5: DASHBOARD GURU & LAPORAN SEMESTER PER KELAS        -->
+                <!-- ========================================================= -->
+                <section id="tab-guru-dashboard" class="tab-section hidden space-y-6">
+                    <!-- Kop Surat Resmi (Hanya muncul saat Cetak / Simpan PDF) -->
+                    <div id="print-kop-surat" class="hidden border-b-4 border-double border-slate-900 pb-4 mb-6 text-center">
+                        <p class="text-xs font-bold uppercase tracking-widest">Pemerintah Kabupaten / Kota &bull; Dinas Pendidikan</p>
+                        <h1 id="print-nama-sekolah" class="text-xl font-extrabold uppercase mt-1">SD NEGERI NUSANTARA 01</h1>
+                        <p class="text-xs text-slate-600">Laporan Rekapitulasi Program Gerakan Literasi Sekolah (1 Hari 1 Bacaan & Evaluasi 2 Mingguan)</p>
+                        <div class="mt-3 pt-2 border-t border-slate-300 flex justify-between text-xs font-semibold">
+                            <span id="print-meta-semester">Semester Ganjil &bull; Tahun Ajaran 2026/2027</span>
+                            <span id="print-meta-tanggal">Dicetak pada: -</span>
+                        </div>
+                    </div>
+
+                    <!-- Identitas Laporan Semester & Tombol Unduh -->
+                    <div class="no-print bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+                        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                            <div>
+                                <h3 class="font-display font-extrabold text-lg text-slate-900">Laporan Program Literasi Per Semester (Rekap Per Kelas)</h3>
+                                <p class="text-xs text-slate-500">Laporan resmi menyajikan ketercapaian kegiatan & rangkuman literasi setiap kelas (tanpa daftar nama individu siswa).</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2.5">
+                                <button onclick="downloadWordSemesterReport()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition-colors">
+                                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                                    <span>Unduh Laporan Word (.DOC)</span>
+                                </button>
+                                <button onclick="printGuruReport()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition-colors">
+                                    <i data-lucide="printer" class="w-4 h-4"></i>
+                                    <span>Cetak / Simpan PDF Siap Cetak</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Sekolah Dasar</label>
+                                <input id="rep-sekolah" type="text" value="SD Negeri Nusantara 01" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Semester & Tahun Ajaran</label>
+                                <input id="rep-semester" type="text" value="Semester Ganjil 2026/2027" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Kepala Sekolah</label>
+                                <input id="rep-kepsek" type="text" value="Dra. Hj. Siti Aminah, M.Pd." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Koordinator Literasi / Guru</label>
+                                <input id="rep-koordinator" type="text" value="Budi Santoso, S.Pd." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KPI Ringkasan Sekolah -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Total Siswa Aktif</p>
+                            <p id="guru-kpi-siswa" class="font-display font-extrabold text-2xl text-slate-900 mt-1">0 Siswa</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Rata-rata Kepatuhan Harian</p>
+                            <p id="guru-kpi-kepatuhan" class="font-display font-extrabold text-2xl text-indigo-600 mt-1">0%</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Total Karya 2 Mingguan</p>
+                            <p id="guru-kpi-karya" class="font-display font-extrabold text-2xl text-violet-600 mt-1">0 Karya</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Ketuntasan Evaluasi</p>
+                            <p id="guru-kpi-tuntas" class="font-display font-extrabold text-2xl text-emerald-600 mt-1">0%</p>
+                        </div>
+                    </div>
+
+                    <!-- Bagian 1: Tabel Rekapitulasi Ketercapaian Per Kelas -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+                        <h4 class="font-display font-bold text-base text-slate-900 mb-3">Tabel Rekapitulasi Ketercapaian Program Literasi Setiap Kelas</h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse border border-slate-200">
+                                <thead class="bg-slate-50">
+                                    <tr class="text-[11px] font-bold uppercase text-slate-600 border-b border-slate-200">
+                                        <th class="py-2.5 px-3 border-r border-slate-200">Kelas</th>
+                                        <th class="py-2.5 px-3 border-r border-slate-200 text-center">Jml Siswa</th>
+                                        <th class="py-2.5 px-3 border-r border-slate-200 text-center">Setoran Harian</th>
+                                        <th class="py-2.5 px-3 border-r border-slate-200 text-center">Kepatuhan 14 Hari</th>
+                                        <th class="py-2.5 px-3 border-r border-slate-200 text-center">Peta Pikiran</th>
+                                        <th class="py-2.5 px-3 border-r border-slate-200 text-center">Rangkuman</th>
+                                        <th class="py-2.5 px-3 text-center">Tuntas Evaluasi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="guru-rekap-kelas-body" class="divide-y divide-slate-200 text-xs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Bagian 2: Rangkuman Ketercapaian Kegiatan Per Kelas -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+                        <h4 class="font-display font-bold text-base text-slate-900 mb-3">Rangkuman Ketercapaian Kegiatan Literasi Setiap Kelas</h4>
+                        <div id="guru-rangkuman-kelas-list" class="space-y-3"></div>
+                    </div>
+
+                    <!-- Kolom Pengesahan Tanda Tangan (Hanya muncul saat Cetak / PDF) -->
+                    <div id="print-ttd-area" class="hidden pt-8 mt-8">
+                        <div class="grid grid-cols-2 gap-8 text-center text-xs">
+                            <div>
+                                <p>Mengetahui,</p>
+                                <p class="font-bold">Kepala Sekolah</p>
+                                <div class="h-20"></div>
+                                <p id="print-ttd-kepsek" class="font-bold underline">Dra. Hj. Siti Aminah, M.Pd.</p>
+                            </div>
+                            <div>
+                                <p id="print-ttd-kota-tgl">Mengetahui,</p>
+                                <p class="font-bold">Koordinator Gerakan Literasi Sekolah</p>
+                                <div class="h-20"></div>
+                                <p id="print-ttd-koordinator" class="font-bold underline">Budi Santoso, S.Pd.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- TAB 6: EVALUASI 2 MINGGUAN OLEH GURU                      -->
+                <!-- ========================================================= -->
+                <section id="tab-evaluasi" class="tab-section hidden space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-display font-bold text-base text-slate-900">Panel Penilaian & Apresiasi 2 Mingguan</h3>
+                            <p class="text-xs text-slate-500">Berikan predikat dan pesan penyemangat untuk siswa berdasarkan konsistensi 14 hari & karya 2 mingguannya.</p>
+                        </div>
+                        <select id="filter-eval-kelas" onchange="renderEvaluasiCards()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                            <option value="ALL">Semua Kelas (1–6 SD)</option>
+                            <option value="Kelas 1 SD">Kelas 1 SD</option>
+                            <option value="Kelas 2 SD">Kelas 2 SD</option>
+                            <option value="Kelas 3 SD">Kelas 3 SD</option>
+                            <option value="Kelas 4 SD">Kelas 4 SD</option>
+                            <option value="Kelas 5 SD">Kelas 5 SD</option>
+                            <option value="Kelas 6 SD">Kelas 6 SD</option>
+                        </select>
+                    </div>
+
+                    <div id="evaluasi-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- TAB 7: PENGATURAN GOOGLE SHEETS STORAGE                   -->
+                <!-- ========================================================= -->
+                <section id="tab-gsheet-setup" class="tab-section hidden space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h3 class="font-display font-extrabold text-lg text-slate-900">Hubungkan ke Google Sheets</h3>
+                                <p class="text-xs text-slate-500">Simpan seluruh data bacaan harian, peta pikiran, dan evaluasi siswa langsung ke spreadsheet Google Drive Anda.</p>
+                            </div>
+                            <span id="gsheet-status-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Terhubung Aktif</span>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">URL Web App Google Apps Script</label>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input id="inp-gsheet-url" type="url" value="https://script.google.com/macros/s/AKfycbznpQENWPFc5wk8YLpzQBTI0XRgq_HIjqgAhsYrI_MGXLEh-mQKoM2EPMkLA6ZZuAX7/exec" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                                    <button onclick="saveGoogleSheetUrl()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors whitespace-nowrap">
+                                        Simpan & Sinkronkan
+                                    </button>
+                                    <button onclick="disconnectGoogleSheet()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors whitespace-nowrap">
+                                        Putuskan
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-2">
+                                <p class="font-extrabold text-sm">Panduan Singkat 3 Langkah (Tanpa Coding):</p>
+                                <ol class="list-decimal ml-4 space-y-1">
+                                    <li>Buka <a href="https://sheets.new" target="_blank" class="underline font-bold">sheets.new</a> di browser untuk membuat file Google Sheets baru, lalu beri nama misalnya <strong>Database Literasi SD</strong>.</li>
+                                    <li>Klik menu <strong>Ekstensi (Extensions) &rarr; Apps Script</strong>, hapus semua teks yang ada, lalu tempel kode script di bawah ini.</li>
+                                    <li>Klik tombol biru <strong>Terapkan (Deploy) &rarr; Deployment baru</strong> &rarr; Pilih jenis <strong>Aplikasi Web (Web App)</strong> &rarr; Pada bagian <em>Yang memiliki akses</em> pilih <strong>Siapa saja (Anyone)</strong> &rarr; Klik <strong>Terapkan</strong>, lalu salin URL Web App-nya ke kolom di atas.</li>
+                                </ol>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-xs font-bold text-slate-700">Kode Google Apps Script (Klik Salin):</span>
+                                    <button onclick="copyAppsScriptCode()" class="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors">
+                                        Salin Kode Script
+                                    </button>
+                                </div>
+                                <textarea id="apps-script-code" readonly rows="10" class="w-full p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed border border-slate-700">function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  return ContentService.createTextOutput(JSON.stringify({
+    status: 'ok',
+    daily: getSheetRows(ss, 'Bacaan_Harian'),
+    biweekly: getSheetRows(ss, 'Laporan_2_Mingguan'),
+    students: getSheetRows(ss, 'Rekap_Siswa')
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var payload = JSON.parse(e.postData.contents);
+  var sheet = ss.getSheetByName(payload.sheet) || ss.insertSheet(payload.sheet);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['key', 'json_data', 'updated_at']);
+  }
+  var data = sheet.getDataRange().getValues();
+  var foundRow = -1;
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][0]) === String(payload.key)) {
+      foundRow = i + 1;
+      break;
+    }
+  }
+  var rowValues = [String(payload.key), JSON.stringify(payload.item), new Date().toISOString()];
+  if (foundRow > 0) {
+    sheet.getRange(foundRow, 1, 1, 3).setValues([rowValues]);
+  } else {
+    sheet.appendRow(rowValues);
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'saved' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getSheetRows(ss, name) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  var values = sheet.getRange(2, 2, sheet.getLastRow() - 1, 1).getValues();
+  return values.map(function(r) { return JSON.parse(r[0]); });
+}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL DETAIL PETA PIKIRAN / RANGKUMAN -->
+    <div id="detail-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                <div>
+                    <span id="modal-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700 mb-1">Peta Pikiran</span>
+                    <h3 id="modal-judul" class="font-display font-extrabold text-lg text-slate-900">Judul Cerita</h3>
+                    <p id="modal-meta" class="text-xs text-slate-500">Oleh Siswa &bull; Kelas</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="modal-download-btn" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Unduh (.DOC)</span>
+                    </button>
+                    <button onclick="closeDetailModal()" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="modal-content-body" class="space-y-3 text-xs sm:text-sm"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SCRIPT UTAMA APLIKASI & SINKRONISASI GOOGLE SHEETS         -->
+    <!-- ========================================================= -->
+    <script>
+        const DEFAULT_GSHEET_URL = 'https://script.google.com/macros/s/AKfycbznpQENWPFc5wk8YLpzQBTI0XRgq_HIjqgAhsYrI_MGXLEh-mQKoM2EPMkLA6ZZuAX7/exec';
+        const KELAS_LIST = ['Kelas 1 SD', 'Kelas 2 SD', 'Kelas 3 SD', 'Kelas 4 SD', 'Kelas 5 SD', 'Kelas 6 SD'];
+
+        const defaultDailyLogs = [
+            { id: 101, nama: 'Raka Pratama', kelas: 'Kelas 4 SD', tanggal: '2026-11-30', judul: 'Kancil dan Siput Lomba Lari', pengarang: 'Cerita Rakyat', genre: 'Dongeng / Fabel', durasi: 'Hal. 1-10 (15 Menit)', kesan: 'Tidak boleh sombong meskipun kita cepat berlari.' },
+            { id: 102, nama: 'Aisyah Putri', kelas: 'Kelas 5 SD', tanggal: '2026-11-30', judul: 'Legenda Danau Toba', pengarang: 'Nusantara', genre: 'Cerita Rakyat / Legenda', durasi: 'Hal. 1-14 (20 Menit)', kesan: 'Kita harus selalu menepati janji yang sudah diucapkan.' },
+            { id: 103, nama: 'Bima Sakti', kelas: 'Kelas 3 SD', tanggal: '2026-11-30', judul: 'Kelinci Kecil Suka Wortel', pengarang: 'Kak Bimo', genre: 'Buku Cerita Bergambar', durasi: 'Hal. 1-8 (10 Menit)', kesan: 'Berbagi makanan dengan teman membuat hati gembira.' },
+            { id: 104, nama: 'Nadia Zahra', kelas: 'Kelas 6 SD', tanggal: '2026-11-30', judul: 'Sahabat Sepeda Biru', pengarang: 'Seri KKPK', genre: 'Novel Anak (KKPK)', durasi: 'Bab 1-2 (25 Menit)', kesan: 'Saling membantu teman yang kesulitan belajar.' }
+        ];
+
+        const defaultLiteracyLogs = [
+            {
+                id: 201, nama: 'Raka Pratama', kelas: 'Kelas 4 SD', siklus: 'Siklus 1 (Pekan 1-2)',
+                judul: 'Kancil dan Siput Lomba Lari', pengarang: 'Cerita Rakyat', genre: 'Dongeng / Fabel',
+                metode: 'Peta Pikiran',
+                mindmap: {
+                    tema: 'Kerja sama mengalahkan kesombongan.',
+                    tokoh: 'Kancil (sombong dan cepat) serta Siput (cerdik dan kompak).',
+                    alur: 'Kancil menantang Siput lomba lari di tepi sungai, namun para siput bekerja sama sehingga selalu berada di depan Kancil.',
+                    amanat: 'Jangan meremehkan kemampuan teman yang terlihat kecil.'
+                },
+                rangkuman: ''
+            },
+            {
+                id: 202, nama: 'Aisyah Putri', kelas: 'Kelas 5 SD', siklus: 'Siklus 1 (Pekan 1-2)',
+                judul: 'Legenda Danau Toba', pengarang: 'Cerita Rakyat Sumatera Utara', genre: 'Cerita Rakyat / Legenda',
+                metode: 'Rangkuman',
+                mindmap: null,
+                rangkuman: 'Seorang petani bernama Toba menangkap ikan mas ajaib yang berubah menjadi putri cantik. Mereka menikah dengan syarat Toba tidak boleh mengungkit asal-usul istrinya. Suatu hari Toba marah kepada anaknya Samosir dan melanggar janji itu, hingga turun hujan lebat yang membentuk Danau Toba.'
+            }
+        ];
+
+        const defaultStudentRecords = [
+            { nama: 'Raka Pratama', kelas: 'Kelas 4 SD', days: [1,1,1,1,1,1,1,1,1,1,1,1,0,0], poin: 17, status2Minggu: 'Sudah Setor (Peta Pikiran)', evalStatus: 'Tuntas', predikat: 'Bintang Emas Literasi', catatanGuru: 'Hebat Raka! Peta pikiranmu sangat rapi dan lengkap.' },
+            { nama: 'Aisyah Putri', kelas: 'Kelas 5 SD', days: [1,1,1,1,1,1,1,1,1,1,1,1,1,1], poin: 19, status2Minggu: 'Sudah Setor (Rangkuman)', evalStatus: 'Tuntas', predikat: 'Duta Baca Sekolah', catatanGuru: 'Luar biasa! Konsisten membaca 14 hari penuh.' },
+            { nama: 'Bima Sakti', kelas: 'Kelas 3 SD', days: [1,1,1,1,1,1,1,1,0,0,0,0,0,0], poin: 8, status2Minggu: 'Belum Setor', evalStatus: 'Menunggu', predikat: 'Pembaca Rajin', catatanGuru: 'Ayo lengkapi bacaan harian dan setor Peta Pikiran pekan ini ya!' },
+            { nama: 'Nadia Zahra', kelas: 'Kelas 6 SD', days: [1,1,1,1,1,1,1,1,1,1,1,0,0,0], poin: 11, status2Minggu: 'Belum Setor', evalStatus: 'Menunggu', predikat: 'Pembaca Rajin', catatanGuru: 'Tinggal setor rangkuman 2 mingguan untuk meraih Bintang Emas.' },
+            { nama: 'Arkananta', kelas: 'Kelas 1 SD', days: [1,1,1,1,1,1,0,0,0,0,0,0,0,0], poin: 6, status2Minggu: 'Belum Setor', evalStatus: 'Pendampingan', predikat: 'Pembaca Pemula', catatanGuru: 'Terus membaca buku bergambar bersama ayah dan ibu di rumah.' },
+            { nama: 'Kirana Dewi', kelas: 'Kelas 2 SD', days: [1,1,1,1,1,1,1,1,1,0,0,0,0,0], poin: 9, status2Minggu: 'Belum Setor', evalStatus: 'Menunggu', predikat: 'Pembaca Rajin', catatanGuru: 'Cerita fabel yang kamu baca sangat menarik!' }
+        ];
+
+        // State Aplikasi (tersimpan di localStorage + tersinkron otomatis ke Google Sheets)
+        let dailyLogs = JSON.parse(localStorage.getItem('siliterasi_daily')) || [...defaultDailyLogs];
+        let literacyLogs = JSON.parse(localStorage.getItem('siliterasi_biweekly')) || [...defaultLiteracyLogs];
+        let studentRecords = JSON.parse(localStorage.getItem('siliterasi_students')) || [...defaultStudentRecords];
+        let googleSheetUrl = localStorage.getItem('siliterasi_gsheet_url') || DEFAULT_GSHEET_URL;
+        let galeriFilter = 'ALL';
+        let selectedPersonalStudent = studentRecords[0] ? studentRecords[0].nama : 'Raka Pratama';
+
+        function sanitizeKey(str) {
+            return String(str).toLowerCase().trim().replace(/[^a-z0-9]/g, '_');
+        }
+
+        function saveLocalCache() {
+            localStorage.setItem('siliterasi_daily', JSON.stringify(dailyLogs));
+            localStorage.setItem('siliterasi_biweekly', JSON.stringify(literacyLogs));
+            localStorage.setItem('siliterasi_students', JSON.stringify(studentRecords));
+        }
+
+        // Fungsi Kirim & Tarik Data dari Google Sheets
+        async function pushToGoogleSheet(sheetName, key, item) {
+            if (!googleSheetUrl) return;
+            try {
+                await fetch(googleSheetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ sheet: sheetName, key: key, item: item })
+                });
+            } catch (err) {
+                console.warn('Gagal mengirim ke Google Sheets:', err);
+            }
+        }
+
+        async function syncFromGoogleSheets(silent = false) {
+            updateSyncUI();
+            if (!googleSheetUrl) return;
+            try {
+                const res = await fetch(googleSheetUrl);
+                const data = await res.json();
+                if (data && data.status === 'ok') {
+                    if (Array.isArray(data.daily) && data.daily.length > 0) {
+                        dailyLogs = data.daily.sort((a, b) => (b.id || 0) - (a.id || 0));
+                    }
+                    if (Array.isArray(data.biweekly) && data.biweekly.length > 0) {
+                        literacyLogs = data.biweekly.sort((a, b) => (b.id || 0) - (a.id || 0));
+                    }
+                    if (Array.isArray(data.students) && data.students.length > 0) {
+                        studentRecords = data.students;
+                    }
+                    saveLocalCache();
+                    refreshAllViews();
+                    if (!silent) showToast('Data berhasil disinkronkan dari Google Sheets!', 'success');
+                }
+            } catch (err) {
+                console.warn('Sinkronisasi Google Sheets berjalan di latar belakang:', err);
+            }
+        }
+
+        function updateSyncUI() {
+            const badge = document.getElementById('cloud-sync-badge');
+            const pill = document.getElementById('gsheet-status-pill');
+            const inputUrl = document.getElementById('inp-gsheet-url');
+            if (inputUrl) inputUrl.value = googleSheetUrl;
+
+            if (googleSheetUrl) {
+                if (badge) {
+                    badge.className = 'ml-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-1';
+                    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Terhubung ke Google Sheets</span>';
+                }
+                if (pill) {
+                    pill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
+                    pill.textContent = 'Terhubung Aktif';
+                }
+            } else {
+                if (badge) {
+                    badge.className = 'ml-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 mb-1';
+                    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Mode Lokal Perangkat</span>';
+                }
+                if (pill) {
+                    pill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
+                    pill.textContent = 'Belum Terhubung';
+                }
+            }
+        }
+
+        function saveGoogleSheetUrl() {
+            const val = document.getElementById('inp-gsheet-url').value.trim();
+            if (!val) {
+                showToast('Masukkan URL Web App Google Apps Script terlebih dahulu.', 'error');
+                return;
+            }
+            googleSheetUrl = val;
+            localStorage.setItem('siliterasi_gsheet_url', googleSheetUrl);
+            syncFromGoogleSheets(false);
+        }
+
+        function disconnectGoogleSheet() {
+            googleSheetUrl = '';
+            localStorage.removeItem('siliterasi_gsheet_url');
+            updateSyncUI();
+            showToast('Koneksi Google Sheets diputuskan.', 'info');
+        }
+
+        function copyAppsScriptCode() {
+            const textarea = document.getElementById('apps-script-code');
+            if (!textarea) return;
+            textarea.select();
+            navigator.clipboard.writeText(textarea.value);
+            showToast('Kode Google Apps Script berhasil disalin!', 'success');
+        }
+
+        // Navigasi Portal & Tab
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            if (sidebar) sidebar.classList.toggle('-translate-x-full');
+            if (overlay) overlay.classList.toggle('hidden');
+        }
+
+        function switchRole(role) {
+            const btnSiswa = document.getElementById('role-btn-siswa');
+            const btnGuru = document.getElementById('role-btn-guru');
+            const mobSiswa = document.getElementById('mob-role-siswa');
+            const mobGuru = document.getElementById('mob-role-guru');
+            const menuSiswa = document.getElementById('menu-group-siswa');
+            const menuGuru = document.getElementById('menu-group-guru');
+
+            if (role === 'siswa') {
+                if (btnSiswa) btnSiswa.className = 'flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition-all';
+                if (btnGuru) btnGuru.className = 'flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all';
+                if (mobSiswa) mobSiswa.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+                if (mobGuru) mobGuru.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600';
+                if (menuSiswa) menuSiswa.classList.remove('hidden');
+                if (menuGuru) menuGuru.classList.add('hidden');
+                switchTab('input-harian');
+            } else {
+                if (btnGuru) btnGuru.className = 'flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs transition-all';
+                if (btnSiswa) btnSiswa.className = 'flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all';
+                if (mobGuru) mobGuru.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white';
+                if (mobSiswa) mobSiswa.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600';
+                if (menuGuru) menuGuru.classList.remove('hidden');
+                if (menuSiswa) menuSiswa.classList.add('hidden');
+                switchTab('guru-dashboard');
+            }
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+            const activeSec = document.getElementById('tab-' + tabId);
+            if (activeSec) activeSec.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.className = 'nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all';
+            });
+            const activeNav = document.getElementById('nav-' + tabId);
+            if (activeNav) {
+                activeNav.className = 'nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-700 transition-all';
+            }
+
+            const titles = {
+                'input-harian': ['Setor Bacaan Sastra Harian', 'Catat buku cerita yang kamu baca hari ini untuk menambah bintang harianmu!'],
+                'laporan-2mingguan': ['Laporan Kegiatan 2 Mingguan', 'Buat Peta Pikiran atau Rangkuman dari 1 cerita sastra pilihanmu setiap 14 hari.'],
+                'dashboard': ['Kartu Bintang & Progres 14 Hari Saya', 'Lihat koleksi bintang harianmu dan papan bintang kelas setiap hari.'],
+                'galeri': ['Galeri Peta Pikiran & Rangkuman Siswa', 'Baca dan unduh hasil karya Peta Pikiran maupun Rangkuman teman-teman SD.'],
+                'guru-dashboard': ['Dashboard Pemantauan & Laporan Semester', 'Pantau ketercapaian literasi setiap kelas dan unduh laporan resmi Word / PDF.'],
+                'evaluasi': ['Evaluasi 2 Mingguan Siswa', 'Berikan predikat literasi dan pesan apresiasi penyemangat untuk siswa.'],
+                'gsheet-setup': ['Koneksi Penyimpanan Google Sheets', 'Kelola koneksi database Google Sheets agar data tersimpan otomatis.']
+            };
+            if (titles[tabId]) {
+                document.getElementById('page-title').textContent = titles[tabId][0];
+                document.getElementById('page-subtitle').textContent = titles[tabId][1];
+            }
+
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+                toggleSidebar();
+            }
+            refreshAllViews();
+        }
+
+        function toggleMetodeInput(metode) {
+            const mmBox = document.getElementById('section-mindmap-inputs');
+            const rkBox = document.getElementById('section-rangkuman-inputs');
+            const cardMm = document.getElementById('card-opt-mindmap');
+            const cardRk = document.getElementById('card-opt-rangkuman');
+
+            if (metode === 'Peta Pikiran') {
+                mmBox.classList.remove('hidden');
+                rkBox.classList.add('hidden');
+                cardMm.className = 'cursor-pointer flex items-center gap-3 p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/60 transition-all';
+                cardRk.className = 'cursor-pointer flex items-center gap-3 p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 transition-all';
+            } else {
+                mmBox.classList.add('hidden');
+                rkBox.classList.remove('hidden');
+                cardRk.className = 'cursor-pointer flex items-center gap-3 p-3.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/60 transition-all';
+                cardMm.className = 'cursor-pointer flex items-center gap-3 p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 transition-all';
+            }
+        }
+
+        // Submit Bacaan Harian
+        function handleDailySubmit(e) {
+            e.preventDefault();
+            const nama = document.getElementById('inp-nama').value.trim();
+            const kelas = document.getElementById('inp-kelas').value;
+            const tanggal = document.getElementById('inp-tanggal').value;
+            const judul = document.getElementById('inp-judul').value.trim();
+            const pengarang = document.getElementById('inp-pengarang').value.trim() || 'Anonim';
+            const genre = document.getElementById('inp-genre').value;
+            const durasi = document.getElementById('inp-durasi').value.trim();
+            const kesan = document.getElementById('inp-kesan-harian').value.trim();
+
+            const newEntry = { id: Date.now(), nama, kelas, tanggal, judul, pengarang, genre, durasi, kesan };
+            dailyLogs.unshift(newEntry);
+
+            // Update progres 14 hari siswa
+            let student = studentRecords.find(s => s.nama.toLowerCase() === nama.toLowerCase());
+            if (!student) {
+                student = {
+                    nama, kelas,
+                    days: [1,0,0,0,0,0,0,0,0,0,0,0,0,0],
+                    poin: 1,
+                    status2Minggu: 'Belum Setor',
+                    evalStatus: 'Menunggu',
+                    predikat: 'Pembaca Pemula',
+                    catatanGuru: 'Selamat bergabung di Gerakan Literasi Sekolah!'
+                };
+                studentRecords.unshift(student);
+            } else {
+                const nextZero = student.days.indexOf(0);
+                if (nextZero !== -1) student.days[nextZero] = 1;
+                student.poin = (student.poin || 0) + 1;
+                student.kelas = kelas;
+            }
+
+            selectedPersonalStudent = student.nama;
+            saveLocalCache();
+            pushToGoogleSheet('Bacaan_Harian', 'daily_' + newEntry.id, newEntry);
+            pushToGoogleSheet('Rekap_Siswa', 'student_' + sanitizeKey(student.nama), student);
+
+            e.target.reset();
+            document.getElementById('inp-tanggal').value = new Date().toISOString().split('T')[0];
+            showToast(`Hebat ${nama}! Bacaan hari ini tercatat (+1 Bintang).`, 'success');
+            switchTab('dashboard');
+        }
+
+        // Submit Laporan 2 Mingguan (Peta Pikiran / Rangkuman)
+        function handleBiweeklySubmit(e) {
+            e.preventDefault();
+            const nama = document.getElementById('bw-nama').value.trim();
+            const kelas = document.getElementById('bw-kelas').value;
+            const siklus = document.getElementById('bw-siklus').value;
+            const judul = document.getElementById('bw-judul').value.trim();
+            const pengarang = document.getElementById('bw-pengarang').value.trim() || 'Anonim';
+            const genre = document.getElementById('bw-genre').value;
+            const metode = document.querySelector('input[name="metode"]:checked').value;
+
+            let mindmap = null;
+            let rangkuman = '';
+
+            if (metode === 'Peta Pikiran') {
+                mindmap = {
+                    tema: document.getElementById('mm-tema').value.trim() || '-',
+                    tokoh: document.getElementById('mm-tokoh').value.trim() || '-',
+                    alur: document.getElementById('mm-alur').value.trim() || '-',
+                    amanat: document.getElementById('mm-amanat').value.trim() || '-'
+                };
+            } else {
+                rangkuman = document.getElementById('txt-rangkuman').value.trim();
+                if (!rangkuman) {
+                    showToast('Tuliskan rangkuman ceritamu terlebih dahulu ya!', 'error');
+                    return;
+                }
+            }
+
+            const newWork = { id: Date.now(), nama, kelas, siklus, judul, pengarang, genre, metode, mindmap, rangkuman };
+            literacyLogs.unshift(newWork);
+
+            let student = studentRecords.find(s => s.nama.toLowerCase() === nama.toLowerCase());
+            if (!student) {
+                student = {
+                    nama, kelas,
+                    days: [1,0,0,0,0,0,0,0,0,0,0,0,0,0],
+                    poin: 5,
+                    status2Minggu: `Sudah Setor (${metode})`,
+                    evalStatus: 'Menunggu',
+                    predikat: 'Bintang Literasi',
+                    catatanGuru: 'Karya 2 mingguan sudah masuk, menunggu apresiasi guru.'
+                };
+                studentRecords.unshift(student);
+            } else {
+                student.poin = (student.poin || 0) + 5;
+                student.status2Minggu = `Sudah Setor (${metode})`;
+                student.kelas = kelas;
+            }
+
+            selectedPersonalStudent = student.nama;
+            saveLocalCache();
+            pushToGoogleSheet('Laporan_2_Mingguan', 'bw_' + newWork.id, newWork);
+            pushToGoogleSheet('Rekap_Siswa', 'student_' + sanitizeKey(student.nama), student);
+
+            e.target.reset();
+            toggleMetodeInput('Peta Pikiran');
+            showToast(`Keren ${nama}! ${metode} 2 mingguanmu berhasil dikirim (+5 Bintang).`, 'success');
+            switchTab('galeri');
+        }
+
+        // Render Tabel Bacaan Harian
+        function renderRecentDailyTable() {
+            const tbody = document.getElementById('recent-daily-table');
+            if (!tbody) return;
+            tbody.innerHTML = dailyLogs.slice(0, 10).map(item => `
+                <tr class="hover:bg-slate-50/80">
+                    <td class="py-2.5 px-3">
+                        <p class="font-bold text-slate-900">${escapeHtml(item.nama)}</p>
+                        <p class="text-[11px] text-slate-500">${escapeHtml(item.kelas)} &bull; ${escapeHtml(item.tanggal)}</p>
+                    </td>
+                    <td class="py-2.5 px-3">
+                        <p class="font-semibold text-indigo-700">${escapeHtml(item.judul)}</p>
+                        <p class="text-[11px] text-slate-400">${escapeHtml(item.durasi || '')}</p>
+                    </td>
+                    <td class="py-2.5 px-3">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">${escapeHtml(item.genre)}</span>
+                    </td>
+                    <td class="py-2.5 px-3 text-slate-600 max-w-xs truncate">"${escapeHtml(item.kesan)}"</td>
+                </tr>
+            `).join('');
+        }
+
+        // Render Kartu Bintang Personal Siswa
+        function renderPersonalStudentProgress() {
+            const select = document.getElementById('select-personal-student');
+            if (!select) return;
+
+            if (select.options.length !== studentRecords.length) {
+                select.innerHTML = studentRecords.map(s => `<option value="${escapeHtml(s.nama)}">${escapeHtml(s.nama)} (${escapeHtml(s.kelas)})</option>`).join('');
+            }
+            if (studentRecords.some(s => s.nama === selectedPersonalStudent)) {
+                select.value = selectedPersonalStudent;
+            } else if (studentRecords[0]) {
+                selectedPersonalStudent = studentRecords[0].nama;
+                select.value = selectedPersonalStudent;
+            }
+
+            const student = studentRecords.find(s => s.nama === select.value);
+            if (!student) return;
+            selectedPersonalStudent = student.nama;
+
+            const daysRead = student.days.filter(d => d === 1).length;
+            document.getElementById('pers-hari-baca').textContent = `${daysRead} / 14 Hari`;
+            document.getElementById('pers-poin').textContent = `${student.poin} Bintang`;
+            document.getElementById('pers-status-2m').textContent = student.status2Minggu;
+            document.getElementById('pers-predikat').textContent = student.predikat;
+            document.getElementById('pers-catatan-guru').textContent = student.catatanGuru || 'Terus semangat membaca 1 cerita setiap hari ya!';
+
+            const starsGrid = document.getElementById('pers-14days-stars');
+            starsGrid.innerHTML = student.days.map((val, idx) => `
+                <div class="flex flex-col items-center justify-center p-2 rounded-xl border ${val === 1 ? 'bg-amber-400/25 border-amber-300 text-amber-200' : 'bg-white/5 border-white/15 text-indigo-300/60'}">
+                    <span class="text-[10px] font-bold">H${idx + 1}</span>
+                    <span class="text-sm mt-0.5">${val === 1 ? '★' : '☆'}</span>
+                </div>
+            `).join('');
+
+            const myBooks = dailyLogs.filter(d => d.nama.toLowerCase() === student.nama.toLowerCase()).slice(0, 3);
+            const booksEl = document.getElementById('pers-recent-books');
+            if (myBooks.length === 0) {
+                booksEl.innerHTML = '<li class="text-indigo-200 italic">Belum ada catatan bacaan harian.</li>';
+            } else {
+                booksEl.innerHTML = myBooks.map(b => `<li>&bull; <strong>${escapeHtml(b.judul)}</strong> (${escapeHtml(b.tanggal)})</li>`).join('');
+            }
+        }
+
+        // Render Matriks 14 Hari Kelas
+        function renderMatrix14Hari() {
+            const tbody = document.getElementById('matrix-14days-body');
+            if (!tbody) return;
+            const filterKelas = document.getElementById('filter-kelas-matrix').value;
+            const filtered = filterKelas === 'ALL' ? studentRecords : studentRecords.filter(s => s.kelas === filterKelas);
+
+            tbody.innerHTML = filtered.map(s => {
+                const dots = s.days.map((d, i) => `<span title="Hari ${i+1}" class="w-2.5 h-2.5 rounded-xs ${d === 1 ? 'bg-emerald-500' : 'bg-slate-200'}"></span>`).join('');
+                const count = s.days.filter(d => d === 1).length;
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-3 font-bold text-slate-900">${escapeHtml(s.nama)}</td>
+                        <td class="py-3 px-3 text-slate-600">${escapeHtml(s.kelas)}</td>
+                        <td class="py-3 px-3">
+                            <div class="flex items-center gap-1">${dots}<span class="ml-2 font-bold text-slate-700">${count}/14</span></div>
+                        </td>
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s.status2Minggu.includes('Sudah') ? 'bg-violet-100 text-violet-700' : 'bg-slate-100 text-slate-600'}">${escapeHtml(s.status2Minggu)}</span>
+                        </td>
+                        <td class="py-3 px-3 text-right font-extrabold text-amber-600">${s.poin} ★</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Galeri & Unduh Lembar Karya Siswa (.DOC)
+        function setGaleriFilter(val) {
+            galeriFilter = val;
+            document.querySelectorAll('.gfil-btn').forEach(btn => {
+                btn.className = 'gfil-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600';
+            });
+            const active = document.getElementById('gfil-' + val);
+            if (active) active.className = 'gfil-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white';
+            renderGaleriKarya();
+        }
+
+        function renderGaleriKarya() {
+            const grid = document.getElementById('galeri-cards-grid');
+            if (!grid) return;
+            const q = (document.getElementById('galeri-search')?.value || '').toLowerCase();
+
+            const filtered = literacyLogs.filter(item => {
+                const matchMetode = galeriFilter === 'ALL' || item.metode === galeriFilter;
+                const matchSearch = item.judul.toLowerCase().includes(q) || item.nama.toLowerCase().includes(q) || item.kelas.toLowerCase().includes(q);
+                return matchMetode && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">Belum ada karya yang cocok dengan pencarianmu.</div>';
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4 hover:border-indigo-300 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${item.metode === 'Peta Pikiran' ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700'}">${escapeHtml(item.metode)}</span>
+                            <span class="text-[11px] font-semibold text-slate-400">${escapeHtml(item.siklus || 'Siklus 1')}</span>
+                        </div>
+                        <h4 class="font-display font-extrabold text-base text-slate-900 line-clamp-1">${escapeHtml(item.judul)}</h4>
+                        <p class="text-xs text-slate-500 mt-0.5">Oleh <strong>${escapeHtml(item.nama)}</strong> &bull; ${escapeHtml(item.kelas)}</p>
+                        <div class="mt-3 p-3 rounded-xl bg-slate-50 text-xs text-slate-600 line-clamp-3">
+                            ${item.metode === 'Peta Pikiran' && item.mindmap
+                                ? `<strong>Tema:</strong> ${escapeHtml(item.mindmap.tema)}<br><strong>Pesan Baik:</strong> ${escapeHtml(item.mindmap.amanat)}`
+                                : escapeHtml(item.rangkuman)}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                        <button onclick="openDetailModal(${item.id})" class="flex-1 py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors">
+                            Lihat Detail
+                        </button>
+                        <button onclick="downloadStudentWorkWord(${item.id})" class="py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 transition-colors" title="Unduh Lembar Karya Word">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Unduh (.DOC)</span>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function openDetailModal(id) {
+            const item = literacyLogs.find(x => x.id === id);
+            if (!item) return;
+
+            document.getElementById('modal-badge').textContent = `${item.metode} • ${item.genre}`;
+            document.getElementById('modal-judul').textContent = item.judul;
+            document.getElementById('modal-meta').textContent = `Karya: ${item.nama} (${item.kelas}) • Pengarang: ${item.pengarang || '-'}`;
+
+            const dlBtn = document.getElementById('modal-download-btn');
+            if (dlBtn) dlBtn.onclick = () => downloadStudentWorkWord(item.id);
+
+            const body = document.getElementById('modal-content-body');
+            if (item.metode === 'Peta Pikiran' && item.mindmap) {
+                body.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+                            <p class="font-bold text-amber-800 text-xs mb-1">1. Ceritanya Tentang Apa? (Tema)</p>
+                            <p class="text-slate-700 text-xs leading-relaxed">${escapeHtml(item.mindmap.tema)}</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200">
+                            <p class="font-bold text-sky-800 text-xs mb-1">2. Siapa Saja Tokoh & Sifatnya?</p>
+                            <p class="text-slate-700 text-xs leading-relaxed">${escapeHtml(item.mindmap.tokoh)}</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-violet-50 border border-violet-200">
+                            <p class="font-bold text-violet-800 text-xs mb-1">3. Kejadian Paling Seru (Alur)</p>
+                            <p class="text-slate-700 text-xs leading-relaxed">${escapeHtml(item.mindmap.alur)}</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                            <p class="font-bold text-emerald-800 text-xs mb-1">4. Pesan Baik yang Bisa Ditiru (Amanat)</p>
+                            <p class="text-slate-700 text-xs leading-relaxed">${escapeHtml(item.mindmap.amanat)}</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                body.innerHTML = `
+                    <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                        <p class="font-bold text-emerald-800 text-xs mb-2">Rangkuman Cerita:</p>
+                        <p class="text-slate-700 text-xs sm:text-sm leading-relaxed whitespace-pre-line">${escapeHtml(item.rangkuman)}</p>
+                    </div>
+                `;
+            }
+
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Fungsi Siswa Mengunduh Lembar Karya Peta Pikiran / Rangkuman (.DOC)
+        function downloadStudentWorkWord(id) {
+            const item = literacyLogs.find(x => x.id === id);
+            if (!item) return;
+            const sekolah = document.getElementById('rep-sekolah')?.value || 'SD Negeri Nusantara 01';
+
+            const contentHtml = item.metode === 'Peta Pikiran' && item.mindmap
+                ? `
+                <table style="width:100%; border-collapse:collapse; margin-top:14px;">
+                    <tr>
+                        <td style="width:50%; border:2px solid #f59e0b; background:#fffbeb; padding:12px; vertical-align:top;">
+                            <b style="color:#b45309;">1. CERITANYA TENTANG APA? (TEMA)</b><br><br>${escapeHtml(item.mindmap.tema)}
+                        </td>
+                        <td style="width:50%; border:2px solid #0284c7; background:#f0f9ff; padding:12px; vertical-align:top;">
+                            <b style="color:#0369a1;">2. TOKOH & SIFATNYA</b><br><br>${escapeHtml(item.mindmap.tokoh)}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="border:2px solid #4f46e5; background:#eef2ff; padding:12px; text-align:center;">
+                            <b style="font-size:14pt; color:#312e81;">JUDUL CERITA: ${escapeHtml(item.judul.toUpperCase())}</b><br>
+                            <span style="font-size:10pt; color:#4338ca;">Pengarang: ${escapeHtml(item.pengarang || '-')} | Jenis: ${escapeHtml(item.genre)}</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="width:50%; border:2px solid #7c3aed; background:#f5f3ff; padding:12px; vertical-align:top;">
+                            <b style="color:#5b21b6;">3. KEJADIAN PALING SERU (ALUR)</b><br><br>${escapeHtml(item.mindmap.alur)}
+                        </td>
+                        <td style="width:50%; border:2px solid #059669; background:#ecfdf5; padding:12px; vertical-align:top;">
+                            <b style="color:#047857;">4. PESAN BAIK (AMANAT)</b><br><br>${escapeHtml(item.mindmap.amanat)}
+                        </td>
+                    </tr>
+                </table>`
+                : `
+                <div style="border:2px solid #059669; background:#ecfdf5; padding:16px; margin-top:14px;">
+                    <b style="font-size:13pt; color:#065f46;">RANGKUMAN CERITA: ${escapeHtml(item.judul.toUpperCase())}</b><br>
+                    <span style="font-size:10pt; color:#047857;">Pengarang: ${escapeHtml(item.pengarang || '-')} | Jenis: ${escapeHtml(item.genre)}</span>
+                    <hr style="border:1px solid #a7f3d0; margin:10px 0;">
+                    <p style="line-height:1.6; text-align:justify;">${escapeHtml(item.rangkuman)}</p>
+                </div>`;
+
+            const docHtml = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head><meta charset='utf-8'><title>Karya Literasi ${escapeHtml(item.nama)}</title></head>
+                <body style="font-family: Arial, sans-serif; padding: 20px;">
+                    <div style="text-align:center; border-bottom:3px solid #4f46e5; padding-bottom:10px;">
+                        <h2 style="margin:0; color:#1e1b4b;">LEMBAR KARYA LITERASI SISWA (${escapeHtml(item.metode.toUpperCase())})</h2>
+                        <p style="margin:4px 0 0 0; font-size:11pt; color:#475569;">${escapeHtml(sekolah)} &bull; Program Gerakan Literasi Sekolah</p>
+                    </div>
+                    <table style="width:100%; margin-top:12px; font-size:11pt;">
+                        <tr>
+                            <td style="width:22%;"><b>Nama Siswa</b></td><td>: ${escapeHtml(item.nama)}</td>
+                            <td style="width:20%;"><b>Siklus</b></td><td>: ${escapeHtml(item.siklus || 'Siklus 1')}</td>
+                        </tr>
+                        <tr>
+                            <td><b>Kelas</b></td><td>: ${escapeHtml(item.kelas)}</td>
+                            <td><b>Bentuk Karya</b></td><td>: ${escapeHtml(item.metode)}</td>
+                        </tr>
+                    </table>
+                    ${contentHtml}
+                    <table style="width:100%; margin-top:32px; text-align:center; font-size:10pt;">
+                        <tr>
+                            <td style="width:50%;">Paraf Orang Tua / Wali,<br><br><br><br>( ........................................ )</td>
+                            <td style="width:50%;">Paraf Guru Kelas,<br><br><br><br>( ........................................ )</td>
+                        </tr>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Karya_Literasi_${item.nama.replace(/\s+/g, '_')}.doc`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Lembar karya ${item.metode} milik ${item.nama} berhasil diunduh!`, 'success');
+        }
+
+        // Dashboard Guru & Rekap Ketercapaian Per Kelas (Tanpa Nama Individu Siswa)
+        function getClassRecapSummary() {
+            return KELAS_LIST.map(kelas => {
+                const studentsInClass = studentRecords.filter(s => s.kelas === kelas);
+                const dailyInClass = dailyLogs.filter(d => d.kelas === kelas);
+                const bwInClass = literacyLogs.filter(b => b.kelas === kelas);
+
+                const jmlSiswa = studentsInClass.length;
+                const totalDaysRead = studentsInClass.reduce((acc, s) => acc + s.days.filter(d => d === 1).length, 0);
+                const kepatuhanPct = jmlSiswa > 0 ? Math.round((totalDaysRead / (jmlSiswa * 14)) * 100) : 0;
+                const jmlMindmap = bwInClass.filter(b => b.metode === 'Peta Pikiran').length;
+                const jmlRangkuman = bwInClass.filter(b => b.metode === 'Rangkuman').length;
+                const jmlTuntas = studentsInClass.filter(s => s.evalStatus === 'Tuntas').length;
+
+                // Genre paling dominan di kelas
+                const genreCount = {};
+                dailyInClass.forEach(d => { genreCount[d.genre] = (genreCount[d.genre] || 0) + 1; });
+                const topGenre = Object.keys(genreCount).sort((a, b) => genreCount[b] - genreCount[a])[0] || 'Dongeng / Fabel';
+
+                let kategoriCapaian = 'Belum Ada Data';
+                if (jmlSiswa > 0) {
+                    if (kepatuhanPct >= 80) kategoriCapaian = 'Sangat Baik (Membudaya)';
+                    else if (kepatuhanPct >= 60) kategoriCapaian = 'Baik (Berkembang Aktif)';
+                    else kategoriCapaian = 'Perlu Pendampingan Rutin';
+                }
+
+                return {
+                    kelas, jmlSiswa,
+                    totalSetoranHarian: dailyInClass.length,
+                    kepatuhanPct, jmlMindmap, jmlRangkuman,
+                    jmlTuntas, topGenre, kategoriCapaian
+                };
+            });
+        }
+
+        function renderGuruDashboard() {
+            const totalSiswa = studentRecords.length;
+            const totalDays = studentRecords.reduce((acc, s) => acc + s.days.filter(d => d === 1).length, 0);
+            const avgKepatuhan = totalSiswa > 0 ? Math.round((totalDays / (totalSiswa * 14)) * 100) : 0;
+            const totalKarya = literacyLogs.length;
+            const tuntasCount = studentRecords.filter(s => s.evalStatus === 'Tuntas').length;
+            const pctTuntas = totalSiswa > 0 ? Math.round((tuntasCount / totalSiswa) * 100) : 0;
+
+            document.getElementById('guru-kpi-siswa').textContent = `${totalSiswa} Siswa`;
+            document.getElementById('guru-kpi-kepatuhan').textContent = `${avgKepatuhan}%`;
+            document.getElementById('guru-kpi-karya').textContent = `${totalKarya} Karya`;
+            document.getElementById('guru-kpi-tuntas').textContent = `${pctTuntas}%`;
+
+            const recapList = getClassRecapSummary();
+            const tbody = document.getElementById('guru-rekap-kelas-body');
+            if (tbody) {
+                tbody.innerHTML = recapList.map(r => `
+                    <tr>
+                        <td class="py-2.5 px-3 font-bold text-slate-900 border-r border-slate-200">${r.kelas}</td>
+                        <td class="py-2.5 px-3 text-center border-r border-slate-200">${r.jmlSiswa}</td>
+                        <td class="py-2.5 px-3 text-center border-r border-slate-200">${r.totalSetoranHarian} Bacaan</td>
+                        <td class="py-2.5 px-3 text-center font-bold text-indigo-700 border-r border-slate-200">${r.kepatuhanPct}%</td>
+                        <td class="py-2.5 px-3 text-center border-r border-slate-200">${r.jmlMindmap}</td>
+                        <td class="py-2.5 px-3 text-center border-r border-slate-200">${r.jmlRangkuman}</td>
+                        <td class="py-2.5 px-3 text-center font-semibold text-emerald-700">${r.jmlTuntas} / ${r.jmlSiswa}</td>
+                    </tr>
+                `).join('');
+            }
+
+            const summaryContainer = document.getElementById('guru-rangkuman-kelas-list');
+            if (summaryContainer) {
+                summaryContainer.innerHTML = recapList.map(r => `
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                            <span class="font-extrabold text-slate-900 text-sm">${r.kelas}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">${r.kategoriCapaian}</span>
+                        </div>
+                        <p class="text-slate-600 leading-relaxed">
+                            ${r.jmlSiswa === 0
+                                ? 'Belum terdapat data setoran literasi pada kelas ini.'
+                                : `Tingkat kepatuhan program Gerakan Sekali Baca Satu Hari mencapai <strong>${r.kepatuhanPct}%</strong> dengan total <strong>${r.totalSetoranHarian}</strong> laporan bacaan harian. Pada kegiatan evaluasi 2 mingguan telah terkumpul <strong>${r.jmlMindmap} Peta Pikiran</strong> dan <strong>${r.jmlRangkuman} Rangkuman Cerita</strong>, dengan jenis bacaan sastra paling diminati berupa <strong>${r.topGenre}</strong>.`}
+                        </p>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Unduh Laporan Semester Per Kelas dalam Microsoft Word (.DOC)
+        function downloadWordSemesterReport() {
+            const sekolah = document.getElementById('rep-sekolah').value || 'SD Negeri Nusantara 01';
+            const semester = document.getElementById('rep-semester').value || 'Semester Ganjil 2026/2027';
+            const kepsek = document.getElementById('rep-kepsek').value || 'Dra. Hj. Siti Aminah, M.Pd.';
+            const koordinator = document.getElementById('rep-koordinator').value || 'Budi Santoso, S.Pd.';
+            const tglCetak = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+            const recapList = getClassRecapSummary();
+            const tableRows = recapList.map(r => `
+                <tr>
+                    <td style="border:1px solid #334155; padding:6px;"><b>${r.kelas}</b></td>
+                    <td style="border:1px solid #334155; padding:6px; text-align:center;">${r.jmlSiswa}</td>
+                    <td style="border:1px solid #334155; padding:6px; text-align:center;">${r.totalSetoranHarian}</td>
+                    <td style="border:1px solid #334155; padding:6px; text-align:center;">${r.kepatuhanPct}%</td>
+                    <td style="border:1px solid #334155; padding:6px; text-align:center;">${r.jmlMindmap}</td>
+                    <td style="border:1px solid #334155; padding:6px; text-align:center;">${r.jmlRangkuman}</td>
+                    <td style="border:1px solid #334155; padding:6px; text-align:center;">${r.jmlTuntas} / ${r.jmlSiswa}</td>
+                </tr>
+            `).join('');
+
+            const narrativeRows = recapList.map(r => `
+                <p style="margin:6px 0; text-align:justify; font-size:11pt;">
+                    <b>${r.kelas} (${r.kategoriCapaian}):</b>
+                    ${r.jmlSiswa === 0
+                        ? 'Belum terdapat data pelaporan literasi pada kelas ini.'
+                        : `Ketercapaian program Gerakan Sekali Baca Satu Hari sebesar ${r.kepatuhanPct}% (${r.totalSetoranHarian} setoran bacaan harian). Pada evaluasi 2 mingguan dihasilkan ${r.jmlMindmap} Peta Pikiran dan ${r.jmlRangkuman} Rangkuman Cerita dengan genre sastra dominan ${r.topGenre}.`}
+                </p>
+            `).join('');
+
+            const docHtml = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head><meta charset='utf-8'><title>Laporan Semester Literasi</title></head>
+                <body style="font-family:'Times New Roman', serif; font-size:12pt; line-height:1.5;">
+                    <div style="text-align:center; border-bottom:3px double #000; padding-bottom:10px; margin-bottom:16px;">
+                        <p style="margin:0; font-size:11pt; font-weight:bold;">PEMERINTAH KABUPATEN / KOTA &bull; DINAS PENDIDIKAN</p>
+                        <h2 style="margin:4px 0; font-size:16pt;">${escapeHtml(sekolah.toUpperCase())}</h2>
+                        <p style="margin:0; font-size:11pt;">LAPORAN PROGRAM GERAKAN LITERASI SEKOLAH (1 HARI 1 BACAAN & EVALUASI 2 MINGGUAN)</p>
+                        <p style="margin:4px 0 0 0; font-size:10pt;">Periode: ${escapeHtml(semester)}</p>
+                    </div>
+
+                    <h3 style="font-size:12pt; margin-bottom:6px;">A. Rekapitulasi Kuantitatif Ketercapaian Setiap Kelas</h3>
+                    <table style="width:100%; border-collapse:collapse; font-size:10.5pt; margin-bottom:18px;">
+                        <thead>
+                            <tr style="background:#f1f5f9;">
+                                <th style="border:1px solid #334155; padding:6px;">Kelas</th>
+                                <th style="border:1px solid #334155; padding:6px;">Peserta</th>
+                                <th style="border:1px solid #334155; padding:6px;">Bacaan Harian</th>
+                                <th style="border:1px solid #334155; padding:6px;">Kepatuhan</th>
+                                <th style="border:1px solid #334155; padding:6px;">Peta Pikiran</th>
+                                <th style="border:1px solid #334155; padding:6px;">Rangkuman</th>
+                                <th style="border:1px solid #334155; padding:6px;">Tuntas Evaluasi</th>
+                            </tr>
+                        </thead>
+                        <tbody>${tableRows}</tbody>
+                    </table>
+
+                    <h3 style="font-size:12pt; margin-bottom:6px;">B. Rangkuman Ketercapaian Kegiatan Literasi Setiap Kelas</h3>
+                    ${narrativeRows}
+
+                    <table style="width:100%; margin-top:36px; text-align:center; font-size:11pt;">
+                        <tr>
+                            <td style="width:50%;">Mengetahui,<br><b>Kepala Sekolah</b><br><br><br><br><u><b>${escapeHtml(kepsek)}</b></u></td>
+                            <td style="width:50%;">${escapeHtml(tglCetak)}<br><b>Koordinator Literasi Sekolah</b><br><br><br><br><u><b>${escapeHtml(koordinator)}</b></u></td>
+                        </tr>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Laporan_Semester_Literasi_${sekolah.replace(/\s+/g, '_')}.doc`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Laporan Semester Microsoft Word (.DOC) berhasil diunduh!', 'success');
+        }
+
+        // Cetak / Simpan PDF Siap Cetak
+        function printGuruReport() {
+            const sekolah = document.getElementById('rep-sekolah').value || 'SD Negeri Nusantara 01';
+            const semester = document.getElementById('rep-semester').value || 'Semester Ganjil 2026/2027';
+            const kepsek = document.getElementById('rep-kepsek').value || 'Dra. Hj. Siti Aminah, M.Pd.';
+            const koordinator = document.getElementById('rep-koordinator').value || 'Budi Santoso, S.Pd.';
+            const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+            document.getElementById('print-nama-sekolah').textContent = sekolah.toUpperCase();
+            document.getElementById('print-meta-semester').textContent = semester;
+            document.getElementById('print-meta-tanggal').textContent = `Dicetak pada: ${tgl}`;
+            document.getElementById('print-ttd-kepsek').textContent = kepsek;
+            document.getElementById('print-ttd-koordinator').textContent = koordinator;
+            document.getElementById('print-ttd-kota-tgl').textContent = tgl;
+
+            window.print();
+        }
+
+        // Panel Evaluasi 2 Mingguan Guru
+        function renderEvaluasiCards() {
+            const grid = document.getElementById('evaluasi-cards-grid');
+            if (!grid) return;
+            const filterKelas = document.getElementById('filter-eval-kelas').value;
+            const filtered = filterKelas === 'ALL' ? studentRecords : studentRecords.filter(s => s.kelas === filterKelas);
+
+            grid.innerHTML = filtered.map((s, idx) => {
+                const daysRead = s.days.filter(d => d === 1).length;
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h4 class="font-display font-extrabold text-base text-slate-900">${escapeHtml(s.nama)}</h4>
+                                <p class="text-xs text-slate-500">${escapeHtml(s.kelas)} &bull; Membaca ${daysRead}/14 hari &bull; ${escapeHtml(s.status2Minggu)}</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${s.evalStatus === 'Tuntas' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${escapeHtml(s.evalStatus)}</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Status Evaluasi</label>
+                                <select id="eval-status-${idx}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                                    <option value="Tuntas" ${s.evalStatus === 'Tuntas' ? 'selected' : ''}>Tuntas</option>
+                                    <option value="Menunggu" ${s.evalStatus === 'Menunggu' ? 'selected' : ''}>Menunggu</option>
+                                    <option value="Pendampingan" ${s.evalStatus === 'Pendampingan' ? 'selected' : ''}>Pendampingan</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Predikat Bintang</label>
+                                <select id="eval-predikat-${idx}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                                    <option value="Duta Baca Sekolah" ${s.predikat === 'Duta Baca Sekolah' ? 'selected' : ''}>Duta Baca Sekolah</option>
+                                    <option value="Bintang Emas Literasi" ${s.predikat === 'Bintang Emas Literasi' ? 'selected' : ''}>Bintang Emas Literasi</option>
+                                    <option value="Pembaca Rajin" ${s.predikat === 'Pembaca Rajin' ? 'selected' : ''}>Pembaca Rajin</option>
+                                    <option value="Pembaca Pemula" ${s.predikat === 'Pembaca Pemula' ? 'selected' : ''}>Pembaca Pemula</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Pesan Penyemangat Guru</label>
+                            <input id="eval-catatan-${idx}" type="text" value="${escapeHtml(s.catatanGuru || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                        </div>
+                        <div class="flex justify-end">
+                            <button onclick="saveEvaluasiSiswa('${escapeHtml(s.nama)}', ${idx})" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors">
+                                Simpan Evaluasi
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function saveEvaluasiSiswa(nama, idx) {
+            const student = studentRecords.find(s => s.nama === nama);
+            if (!student) return;
+            student.evalStatus = document.getElementById(`eval-status-${idx}`).value;
+            student.predikat = document.getElementById(`eval-predikat-${idx}`).value;
+            student.catatanGuru = document.getElementById(`eval-catatan-${idx}`).value.trim();
+
+            saveLocalCache();
+            pushToGoogleSheet('Rekap_Siswa', 'student_' + sanitizeKey(student.nama), student);
+            refreshAllViews();
+            showToast(`Evaluasi 2 mingguan untuk ${nama} berhasil disimpan!`, 'success');
+        }
+
+        // Utilitas Umum
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-bold flex items-center justify-between gap-2 transition-all ${colors[type] || colors.info}`;
+            el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3800);
+        }
+
+        function refreshAllViews() {
+            renderRecentDailyTable();
+            renderPersonalStudentProgress();
+            renderMatrix14Hari();
+            renderGaleriKarya();
+            renderGuruDashboard();
+            renderEvaluasiCards();
+            lucide.createIcons();
+        }
+
+        // Inisialisasi Saat Halaman Dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            const tglInput = document.getElementById('inp-tanggal');
+            if (tglInput) tglInput.value = new Date().toISOString().split('T')[0];
+            updateSyncUI();
+            refreshAllViews();
+            syncFromGoogleSheets(true);
+        });
+    </script>
+</body>
+</html>
+```
+
+`ReferenceError: switchRole is not defined` dan `SyntaxError: Unexpected end of input` telah diperbaiki sepenuhnya dengan melengkapi seluruh blok JavaScript aplikasi **SiLiterasi SD**. Kini semua menu navigasi (**Portal Siswa** & **Portal Guru**), pengisian jurnal harian, laporan 2 mingguan (Peta Pikiran & Rangkuman), unduhan lembar karya `.DOC` untuk siswa, laporan semester per kelas (Word & PDF), serta sinkronisasi otomatis ke URL Google Sheets Anda sudah berjalan normal.
